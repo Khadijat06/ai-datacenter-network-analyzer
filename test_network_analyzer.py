@@ -5,6 +5,7 @@ Run with:  python -m unittest test_network_analyzer.py -v
 All test data is simulated; the tests send no network traffic.
 """
 
+import math
 import tempfile
 import unittest
 from pathlib import Path
@@ -39,6 +40,12 @@ class TestBandwidthCalculation(unittest.TestCase):
     def test_zero_capacity_is_rejected(self):
         with self.assertRaises(ValueError):
             na.calculate_bandwidth_utilization(100, 0)
+
+    def test_non_finite_bandwidth_values_are_rejected(self):
+        with self.assertRaises(ValueError):
+            na.calculate_bandwidth_utilization(math.inf, 400)
+        with self.assertRaises(ValueError):
+            na.calculate_bandwidth_utilization(100, math.nan)
 
     def test_negative_throughput_is_rejected(self):
         with self.assertRaises(ValueError):
@@ -93,6 +100,42 @@ class TestClassification(unittest.TestCase):
                        latency_critical_ms=20.0)
         status, _, _ = na.classify_link(make_link(latency=3.0), relaxed)
         self.assertEqual(status, "HEALTHY")
+
+    def test_threshold_boundaries(self):
+        # Latency and packet loss must *exceed* a threshold to trigger;
+        # utilization triggers *at* the threshold. Exactly at the
+        # warning latency/loss limits is still HEALTHY.
+        status, _, _ = na.classify_link(
+            make_link(latency=2.0, loss=0.1, throughput=200),
+            self.thresholds,
+        )
+        self.assertEqual(status, "HEALTHY")
+        # Exactly at critical latency is WARNING, not CRITICAL.
+        status, _, _ = na.classify_link(
+            make_link(latency=5.0), self.thresholds
+        )
+        self.assertEqual(status, "WARNING")
+        # Exactly 80% utilization is WARNING; exactly 95% is CRITICAL.
+        status, _, _ = na.classify_link(
+            make_link(throughput=320), self.thresholds
+        )
+        self.assertEqual(status, "WARNING")
+        status, _, _ = na.classify_link(
+            make_link(throughput=380), self.thresholds
+        )
+        self.assertEqual(status, "CRITICAL")
+
+    def test_non_finite_thresholds_are_rejected(self):
+        for bad_value in (math.nan, math.inf, -math.inf):
+            bad = dict(self.thresholds, latency_warning_ms=bad_value)
+            with self.assertRaises(ValueError):
+                na.validate_thresholds(bad)
+
+    def test_percentage_threshold_above_100_is_rejected(self):
+        bad = dict(self.thresholds, utilization_warning_percent=90.0,
+                   utilization_critical_percent=110.0)
+        with self.assertRaises(ValueError):
+            na.validate_thresholds(bad)
 
     def test_invalid_threshold_order_is_rejected(self):
         bad = dict(self.thresholds, latency_warning_ms=9.0,
@@ -152,6 +195,30 @@ class TestLoadMetrics(unittest.TestCase):
     def test_throughput_above_capacity_is_rejected(self):
         path = self.write_csv(
             HEADER + "GPU-Server-01,Leaf-01,Spine-01,0.40,0.00,400,450\n"
+        )
+        with self.assertRaises(ValueError):
+            na.load_metrics(path)
+
+    def test_nan_and_infinite_values_are_rejected(self):
+        # Regression test: NaN latency was previously classified as
+        # HEALTHY because every NaN comparison is False.
+        for bad_value in ("NaN", "inf", "-inf"):
+            path = self.write_csv(
+                HEADER
+                + f"GPU-Server-01,Leaf-01,Spine-01,{bad_value},0.00,400,210\n"
+            )
+            with self.assertRaises(ValueError):
+                na.load_metrics(path)
+
+    def test_duplicate_server_is_rejected(self):
+        row = "GPU-Server-01,Leaf-01,Spine-01,0.40,0.00,400,210\n"
+        path = self.write_csv(HEADER + row + row)
+        with self.assertRaises(ValueError):
+            na.load_metrics(path)
+
+    def test_missing_switch_names_are_rejected(self):
+        path = self.write_csv(
+            HEADER + "GPU-Server-01,,Spine-01,0.40,0.00,400,210\n"
         )
         with self.assertRaises(ValueError):
             na.load_metrics(path)

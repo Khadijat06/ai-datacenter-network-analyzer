@@ -13,6 +13,7 @@ prove the root cause of a performance problem.
 
 import argparse
 import csv
+import math
 import sys
 from pathlib import Path
 
@@ -50,6 +51,8 @@ def calculate_bandwidth_utilization(throughput_gbps, capacity_gbps):
     Bandwidth utilization = (Throughput / Bandwidth capacity) x 100
     Example: 300 Gbps used on a 400 Gbps link = 75% utilization.
     """
+    if not math.isfinite(capacity_gbps) or not math.isfinite(throughput_gbps):
+        raise ValueError("Bandwidth values must be finite numbers.")
     if capacity_gbps <= 0:
         raise ValueError("Bandwidth capacity must be greater than zero.")
     if throughput_gbps < 0:
@@ -65,24 +68,45 @@ def validate_thresholds(thresholds):
         ("utilization_warning_percent", "utilization_critical_percent"),
     ]
     for warning_name, critical_name in pairs:
+        if not math.isfinite(thresholds[warning_name]) or not math.isfinite(
+            thresholds[critical_name]
+        ):
+            raise ValueError("Thresholds must be finite numbers.")
         if thresholds[warning_name] < 0 or thresholds[critical_name] < 0:
             raise ValueError("Thresholds cannot be negative.")
         if thresholds[warning_name] >= thresholds[critical_name]:
             raise ValueError(
                 f"{warning_name} must be lower than {critical_name}."
             )
+    # Percentage thresholds above 100 can never trigger, so reject them
+    # as configuration mistakes rather than silently accepting them.
+    for name in (
+        "packet_loss_critical_percent",
+        "utilization_critical_percent",
+    ):
+        if thresholds[name] > 100:
+            raise ValueError(f"{name} cannot be greater than 100.")
     return thresholds
 
 
 def parse_number(value, field_name, row_number):
     """Convert a CSV value to a float, with a clear error if it fails."""
     try:
-        return float(value)
+        number = float(value)
     except (TypeError, ValueError):
         raise ValueError(
             f"Row {row_number}: {field_name} must be a number, "
             f"but got {value!r}."
         ) from None
+    # float() accepts "inf" and "nan". Those are not real measurements,
+    # and NaN comparisons are always False, which could hide a problem
+    # link as HEALTHY, so reject non-finite values explicitly.
+    if not math.isfinite(number):
+        raise ValueError(
+            f"Row {row_number}: {field_name} must be a finite number, "
+            f"but got {value!r}."
+        )
+    return number
 
 
 def load_metrics(csv_path):
@@ -123,6 +147,13 @@ def load_metrics(csv_path):
                     f"Row {row_number}: duplicate server {server_name!r}."
                 )
             seen_servers.add(server_name)
+            if not (row["leaf_switch"] or "").strip() or not (
+                row["spine_switch"] or ""
+            ).strip():
+                raise ValueError(
+                    f"Row {row_number}: leaf_switch and spine_switch "
+                    "must not be empty."
+                )
 
             latency_ms = parse_number(row["latency_ms"], "latency_ms", row_number)
             packet_loss = parse_number(

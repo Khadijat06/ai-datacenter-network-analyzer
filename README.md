@@ -138,7 +138,8 @@ No frameworks, databases, cloud services, or paid APIs are used.
    row: required columns must exist, values must be numbers, latency and
    throughput cannot be negative, packet loss must be between 0 and 100,
    capacity must be greater than zero, and throughput cannot exceed
-   capacity. Invalid data produces a clear error message, not a crash.
+   capacity, and every value must be a finite number (`NaN` and infinity
+  are rejected). Invalid data produces a clear error message, not a crash.
 2. `calculate_bandwidth_utilization()` computes utilization for each link.
 3. `classify_link()` compares latency, packet loss, and utilization with
    the thresholds and returns HEALTHY, WARNING, or CRITICAL, plus findings
@@ -255,12 +256,16 @@ Tests are in `test_network_analyzer.py` and cover:
 - Bandwidth utilization calculations, including edge cases.
 - Invalid input: missing file, missing columns, non-numeric values,
   negative latency, packet loss over 100%, throughput above capacity,
-  and empty data.
+  duplicate servers, missing switch names, `NaN`/infinite values, and
+  empty data.
+- Threshold boundary conditions (for example, exactly 80% utilization
+  is a WARNING and exactly 95% is CRITICAL) and invalid threshold
+  configuration.
 - Custom thresholds changing the classification.
 - The sample dataset containing 10 GPU servers across 2 leaf and 2 spine
   switches, with the expected 3 HEALTHY / 4 WARNING / 3 CRITICAL result.
 
-**Verified results:** all 21 automated tests pass, and
+**Verified results:** all 28 automated tests pass, and
 `sample_report.txt` was verified to match the actual program output.
 
 ## Expected Business Value

@@ -1,0 +1,81 @@
+====================================================================
+AI Data Center Network Performance Report
+====================================================================
+Data source: SIMULATED metrics (no real GPU servers tested)
+Thresholds: latency warning >2.00 ms / critical >5.00 ms; packet loss warning >0.10% / critical >1.00%; utilization warning >=80% / critical >=95%
+
+[HEALTHY] GPU-Server-01 via Leaf-01 -> Spine-01
+  Latency: 0.40 ms | Packet loss: 0.00% | Throughput: 210 / 400 Gbps (52.5% utilized)
+  Finding: Latency, packet loss, and utilization are all within thresholds.
+  Action:  No action needed. Keep monitoring.
+
+[HEALTHY] GPU-Server-02 via Leaf-01 -> Spine-02
+  Latency: 0.60 ms | Packet loss: 0.02% | Throughput: 260 / 400 Gbps (65.0% utilized)
+  Finding: Latency, packet loss, and utilization are all within thresholds.
+  Action:  No action needed. Keep monitoring.
+
+[HEALTHY] GPU-Server-03 via Leaf-01 -> Spine-01
+  Latency: 0.80 ms | Packet loss: 0.05% | Throughput: 300 / 400 Gbps (75.0% utilized)
+  Finding: Latency, packet loss, and utilization are all within thresholds.
+  Action:  No action needed. Keep monitoring.
+
+[WARNING] GPU-Server-04 via Leaf-01 -> Spine-02
+  Latency: 2.60 ms | Packet loss: 0.08% | Throughput: 285 / 400 Gbps (71.2% utilized)
+  Finding: High latency: 2.60 ms (warning threshold 2.00 ms).
+  Action:  Monitor this link for congestion and check whether latency rises when training traffic peaks.
+
+[WARNING] GPU-Server-05 via Leaf-01 -> Spine-01
+  Latency: 0.90 ms | Packet loss: 0.45% | Throughput: 240 / 400 Gbps (60.0% utilized)
+  Finding: Packet loss detected: 0.45% (warning threshold 0.10%).
+  Action:  Check interface error counters and watch whether loss increases under load.
+
+[WARNING] GPU-Server-06 via Leaf-02 -> Spine-02
+  Latency: 1.10 ms | Packet loss: 0.03% | Throughput: 345 / 400 Gbps (86.2% utilized)
+  Finding: Possible congestion: 86.2% bandwidth utilization (warning threshold 80%).
+  Action:  Watch this link during peak training traffic; it has little headroom left for bursts.
+
+[WARNING] GPU-Server-07 via Leaf-02 -> Spine-01
+  Latency: 3.80 ms | Packet loss: 0.60% | Throughput: 360 / 400 Gbps (90.0% utilized)
+  Finding: High latency: 3.80 ms (warning threshold 2.00 ms).
+  Finding: Packet loss detected: 0.60% (warning threshold 0.10%).
+  Finding: Possible congestion: 90.0% bandwidth utilization (warning threshold 80%).
+  Action:  Monitor this link for congestion and check whether latency rises when training traffic peaks.
+  Action:  Check interface error counters and watch whether loss increases under load.
+  Action:  Watch this link during peak training traffic; it has little headroom left for bursts.
+
+[CRITICAL] GPU-Server-08 via Leaf-02 -> Spine-02
+  Latency: 6.50 ms | Packet loss: 0.80% | Throughput: 330 / 400 Gbps (82.5% utilized)
+  Finding: Critically high latency: 6.50 ms (critical threshold 5.00 ms).
+  Finding: Packet loss detected: 0.80% (warning threshold 0.10%).
+  Finding: Possible congestion: 82.5% bandwidth utilization (warning threshold 80%).
+  Action:  Investigate queueing and congestion on the leaf/spine path, check for a heavily loaded switch or link, and confirm the traffic is taking the expected route.
+  Action:  Check interface error counters and watch whether loss increases under load.
+  Action:  Watch this link during peak training traffic; it has little headroom left for bursts.
+
+[CRITICAL] GPU-Server-09 via Leaf-02 -> Spine-01
+  Latency: 1.90 ms | Packet loss: 2.40% | Throughput: 310 / 400 Gbps (77.5% utilized)
+  Finding: Critical packet loss: 2.40% (critical threshold 1.00%).
+  Action:  Check cables and optics for errors, look for switch interface errors or drops, and investigate congestion that could be overflowing switch buffers.
+
+[CRITICAL] GPU-Server-10 via Leaf-02 -> Spine-02
+  Latency: 4.20 ms | Packet loss: 1.30% | Throughput: 388 / 400 Gbps (97.0% utilized)
+  Finding: High latency: 4.20 ms (warning threshold 2.00 ms).
+  Finding: Critical packet loss: 1.30% (critical threshold 1.00%).
+  Finding: Link saturated: 97.0% bandwidth utilization (critical threshold 95%). This link is a potential bottleneck.
+  Action:  Monitor this link for congestion and check whether latency rises when training traffic peaks.
+  Action:  Check cables and optics for errors, look for switch interface errors or drops, and investigate congestion that could be overflowing switch buffers.
+  Action:  Consider rebalancing traffic across spine paths, rescheduling competing jobs, or adding link capacity if demand stays high.
+
+--------------------------------------------------------------------
+Overall Network Health Summary
+--------------------------------------------------------------------
+Links analyzed: 10 (3 HEALTHY, 4 WARNING, 3 CRITICAL)
+Average latency: 2.28 ms
+Average packet loss: 0.57%
+Average bandwidth utilization: 75.7%
+Potential bottleneck (highest utilization): GPU-Server-10 at 97.0%
+Highest latency: GPU-Server-08 at 6.50 ms
+Highest packet loss: GPU-Server-09 at 2.40%
+Overall network health: CRITICAL
+
+Note: all data in this report is simulated. The analyzer identifies potential bottlenecks from latency, packet loss, and utilization; it does not prove the root cause of a problem. Confirm findings with switch counters, interface errors, and live measurements before making changes.

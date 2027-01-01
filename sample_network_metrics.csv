@@ -1,0 +1,11 @@
+server_name,leaf_switch,spine_switch,latency_ms,packet_loss_percent,bandwidth_capacity_gbps,throughput_gbps
+GPU-Server-01,Leaf-01,Spine-01,0.40,0.00,400,210
+GPU-Server-02,Leaf-01,Spine-02,0.60,0.02,400,260
+GPU-Server-03,Leaf-01,Spine-01,0.80,0.05,400,300
+GPU-Server-04,Leaf-01,Spine-02,2.60,0.08,400,285
+GPU-Server-05,Leaf-01,Spine-01,0.90,0.45,400,240
+GPU-Server-06,Leaf-02,Spine-02,1.10,0.03,400,345
+GPU-Server-07,Leaf-02,Spine-01,3.80,0.60,400,360
+GPU-Server-08,Leaf-02,Spine-02,6.50,0.80,400,330
+GPU-Server-09,Leaf-02,Spine-01,1.90,2.40,400,310
+GPU-Server-10,Leaf-02,Spine-02,4.20,1.30,400,388
